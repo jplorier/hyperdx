@@ -3,8 +3,8 @@ import { NextSeo } from 'next-seo';
 import { Alert, Button, Paper, Stack, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 
-import { useBrandDisplayName, usePageTitle } from './theme/ThemeProvider';
 import { hdxServer } from './api';
+import { useBrandDisplayName, usePageTitle } from './brand';
 import { IS_LOCAL_MODE } from './config';
 import LandingHeader from './LandingHeader';
 

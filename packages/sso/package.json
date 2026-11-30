@@ -44,8 +44,8 @@
     "build": "rimraf ./dist && tsc -p tsconfig.build.json",
     "ci:build": "rimraf ./dist && tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json --watch",
-    "lint": "npx eslint . --ext .ts",
-    "lint:fix": "npx eslint . --ext .ts --fix",
+    "lint": "node ../../scripts/ci/oxlint-warnings.mjs --max-warnings 7 && yarn run -T oxfmt --check 'src/**/*.ts'",
+    "lint:fix": "yarn run -T oxlint --fix && yarn run -T oxfmt 'src/**/*.ts'",
     "ci:lint": "yarn lint && yarn tsc --noEmit",
     "ci:unit": "jest --ci --coverage",
     "dev:unit": "jest --watch"
