@@ -30,9 +30,14 @@ export function createRegisterTool(
       context,
       handler,
     );
+    // Directory listings read the display name from annotations.title, not
+    // the top-level title, so mirror it there.
     server.registerTool<AnyZodObject, AnyZodObject>(
       name,
-      config,
+      {
+        ...config,
+        annotations: { title: config.title, ...config.annotations },
+      },
       sso.guardMcpTool(name, config.annotations, traced),
     );
   };
