@@ -1,7 +1,8 @@
 # @hyperdx/sso
 
-Fork-owned OIDC sign-in and roles for HyperDX. HyperDX talks to one OIDC
-provider, [Dex](https://dexidp.io), which fronts GitHub and Google. Users get
+Fork-owned OIDC sign-in and roles for HyperDX. HyperDX is a client of one
+external OIDC provider: the shared, standalone [Dex](https://dexidp.io) that
+every internal tool signs in through, which fronts GitHub and Google. Users get
 real per-user accounts in HyperDX, plus viewer/member/admin roles from their IdP
 groups. Upstream HyperDX OSS has neither.
 
@@ -14,7 +15,6 @@ SSO code lives in files upstream never touches:
 | `packages/sso/`                | This package: OIDC flow, role guard, MCP tool guard, `SsoRole` model |
 | `packages/api/src/sso.ts`      | Wires the package to the API's models, config and logger             |
 | `packages/app/src/SsoGate.tsx` | Replaces the password login/register page with "Sign in with SSO"    |
-| `charts/clickstack-sso/`       | Helm chart: ClickStack + Dex, pinned to the image                    |
 
 Upstream files carry only these hooks:
 
@@ -32,8 +32,8 @@ If a merge conflicts, it conflicts on one of these lines. Re-apply the hook.
 
 ```bash
 git fetch upstream --tags
-git checkout -b claude/sync-2.43.0 main
-git merge '@hyperdx/app@2.43.0'       # match the ClickStack chart appVersion
+git checkout -b claude/sync-2.48.0 main
+git merge '@hyperdx/app@2.48.0'       # upstream is github.com/ClickHouse/ClickStack
 yarn install                          # also rebuilds packages/sso
 cd packages/sso && yarn ci:unit
 cd ../api && npx tsc --noEmit && yarn ci:unit
@@ -48,8 +48,8 @@ git diff ORIG_HEAD -- packages/api/src/routers packages/api/src/api-app.ts
 ```
 
 Merging `main` triggers "Build SSO image", which pushes the image
-`ghcr.io/<owner>/hyperdx:<api version>-sso.<sha>` and the `clickstack-sso` chart
-with the same version, pinned to that image.
+`ghcr.io/<owner>/hyperdx:<api version>-sso.<sha>`. No chart is published: deploy
+the upstream ClickStack chart and override the image and the `SSO_*` env.
 
 ## How it works
 
@@ -75,7 +75,7 @@ links return 404 while SSO is on.
 | Env                            | Default                       | Purpose                                                                                                        |
 | ------------------------------ | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `SSO_ENABLED`                  | `false`                       | Master switch.                                                                                                 |
-| `SSO_OIDC_ISSUER`              | —                             | Dex issuer URL, e.g. `https://click.topia.io/dex`. The API must reach it too.                                  |
+| `SSO_OIDC_ISSUER`              | —                             | Shared Dex issuer URL, e.g. `https://sso.topia.io`. The API must reach it too.                                 |
 | `SSO_OIDC_CLIENT_ID`           | —                             | Dex static client id.                                                                                          |
 | `SSO_OIDC_CLIENT_SECRET`       | —                             | Dex static client secret.                                                                                      |
 | `SSO_OIDC_SCOPES`              | `openid email profile groups` |                                                                                                                |
@@ -91,8 +91,10 @@ links return 404 while SSO is on.
 The API refuses to start with `SSO_ENABLED=true` and any required value unset.
 
 Groups are lowercased before comparison. Dex's GitHub connector emits
-`org:team-slug`. Its Google connector emits group emails. Both kinds can be
-mixed in one list:
+`org:team-slug`. Its Google connector emits group emails, but only when the
+shared Dex's Google connector has a service account with domain-wide delegation
+(`admin.directory.group.readonly`); without it, Google users carry no groups and
+can't pass `SSO_ALLOWED_GROUPS`. Both kinds can be mixed in one list:
 
 ```
 SSO_ALLOWED_GROUPS=topia-io:devops,topia-io:dev,metaversecloud-com:devops,metaversecloud-com:dev,eng@topia.io
@@ -140,9 +142,21 @@ Settings.
 
 ## Dex
 
-Dex ships with HyperDX in the
-[`clickstack-sso`](../../charts/clickstack-sso/README.md) Helm chart, which also
-sets every `SSO_*` value above from one `global.sso` block.
+Dex is not part of this repo. HyperDX needs one static client on the shared Dex:
+
+```yaml
+staticClients:
+  - id: hyperdx
+    name: HyperDX
+    secret: <SSO_OIDC_CLIENT_SECRET>
+    redirectURIs:
+      - https://<FRONTEND_URL host>/api/sso/callback
+```
+
+The GitHub connector should restrict `orgs` (and teams if wanted); otherwise any
+GitHub user reaches HyperDX, which then rejects them only on
+`SSO_ALLOWED_GROUPS`. For Google, set `hostedDomains` so Dex itself refuses
+other domains.
 
 ## Development
 
