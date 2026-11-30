@@ -5,7 +5,7 @@ name: Build SSO image
 # GitHub Container Registry (ghcr.io/<owner>/<repo>) so the cluster can pull it.
 #
 # Usage: Actions tab -> "Build SSO image" -> Run workflow -> pick the upstream
-# app tag that matches the ClickStack chart's appVersion (e.g. @hyperdx/app@2.42.0).
+# app tag that matches the ClickStack chart's appVersion (e.g. @hyperdx/app@2.47.0).
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ on:
       upstream_tag:
         description: 'Upstream HyperDX app tag to build (must match chart appVersion)'
         required: true
-        default: '@hyperdx/app@2.42.0'
+        default: '@hyperdx/app@2.47.0'
   push:
     branches: [main]
     paths:
@@ -46,10 +46,10 @@ jobs:
         # Inputs reach the script through env, never ${{ }} interpolation,
         # so a crafted tag cannot inject shell.
         env:
-          TAG: ${{ inputs.upstream_tag || '@hyperdx/app@2.42.0' }}
+          TAG: ${{ inputs.upstream_tag || '@hyperdx/app@2.47.0' }}
         run: |
           [[ "$TAG" =~ ^@hyperdx/app@[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "invalid tag: $TAG"; exit 1; }
-          VERSION="${TAG##*@}"   # @hyperdx/app@2.42.0 -> 2.42.0
+          VERSION="${TAG##*@}"   # @hyperdx/app@2.47.0 -> 2.47.0
           echo "tag=$TAG"           >> "$GITHUB_OUTPUT"
           echo "version=$VERSION"   >> "$GITHUB_OUTPUT"
           echo "Building $TAG (version $VERSION)"
@@ -108,7 +108,7 @@ jobs:
       # stale cached image after a rebuild of the same upstream version.
       - name: Create multi-arch manifest
         env:
-          TAG: ${{ inputs.upstream_tag || '@hyperdx/app@2.42.0' }}
+          TAG: ${{ inputs.upstream_tag || '@hyperdx/app@2.47.0' }}
         run: |
           [[ "$TAG" =~ ^@hyperdx/app@[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "invalid tag: $TAG"; exit 1; }
           IMAGE="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"

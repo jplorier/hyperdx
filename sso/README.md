@@ -32,19 +32,19 @@ Files:
   loudly if upstream changed those files' shape.
 - `apply.sh` — checks out an upstream tag into a git worktree, cherry-picks the
   upstream security commits listed in `UPSTREAM_PATCHES` that the tag lacks, and
-  runs the codemod. The tag is fetched from hyperdxio/hyperdx into
+  runs the codemod. The tag is fetched from ClickHouse/ClickStack (formerly hyperdxio/hyperdx) into
   `refs/sso-upstream/`, so same-named tags in this fork are never built.
 
 ## Build locally
 
 ```bash
-sso/apply.sh '@hyperdx/app@2.42.0' build
+sso/apply.sh '@hyperdx/app@2.47.0' build
 docker build -f build/docker/hyperdx/Dockerfile --target prod \
   --build-context hyperdx=build/docker/hyperdx \
   --build-context api=build/packages/api \
   --build-context app=build/packages/app \
-  --build-arg CODE_VERSION=2.42.0-sso \
-  -t ghcr.io/<owner>/hyperdx:2.42.0-sso build
+  --build-arg CODE_VERSION=2.47.0-sso \
+  -t ghcr.io/<owner>/hyperdx:2.47.0-sso build
 ```
 
 ## Build in CI
@@ -184,7 +184,7 @@ clickstack_sso = {
   github_client_secret = "<from GitHub OAuth App>"
   cookie_secret        = "<openssl rand -base64 32 | tr -- '+/' '-_'>"
   image_repository     = "ghcr.io/<owner>/hyperdx"
-  image_tag            = "2.42.0-sso"
+  image_tag            = "2.47.0-sso"
   # ghcr_username / ghcr_pull_token omitted → public package
   # allowed_github_teams defaults to topia-io/metaversecloud-com :devops/:dev
 }
