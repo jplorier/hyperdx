@@ -172,11 +172,13 @@ if (toolSrc.includes('guardMcpTool')) {
   console.log('[sso] registerTool.ts already integrated, skipping codemod');
 } else {
   const toolImportAnchor = "import { withToolTracing } from './tracing';";
-  const registerAnchor =
-    'server.registerTool<AnyZodObject, AnyZodObject>(name, config, traced);';
+  // Wrap the callback passed to server.registerTool, whatever the arguments
+  // around it look like (2.47 inlined an annotations-mirroring config object).
+  const registerCall =
+    /(server\.registerTool<AnyZodObject, AnyZodObject>\([\s\S]*?)\btraced(,?\s*\);)/;
   if (
     !toolSrc.includes(toolImportAnchor) ||
-    !toolSrc.includes(registerAnchor)
+    !registerCall.test(toolSrc)
   ) {
     throw new Error(
       '[sso] anchors not found in registerTool.ts (layout changed)',
@@ -188,12 +190,8 @@ if (toolSrc.includes('guardMcpTool')) {
       `import { guardMcpTool } from '@/middleware/proxyAuthRoles';\n\n${toolImportAnchor}`,
     )
     .replace(
-      registerAnchor,
-      'server.registerTool<AnyZodObject, AnyZodObject>(\n' +
-        '      name,\n' +
-        '      config,\n' +
-        '      guardMcpTool(name, config.annotations, traced),\n' +
-        '    );',
+      registerCall,
+      '$1guardMcpTool(name, config.annotations, traced)$2',
     );
 
   await writeFile(toolPath, toolSrc);

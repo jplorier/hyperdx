@@ -2,7 +2,7 @@
 # Produce an SSO-integrated HyperDX source tree at a chosen upstream tag.
 #
 #   sso/apply.sh <upstream-tag> [out-dir]
-#   sso/apply.sh '@hyperdx/app@2.42.0' build
+#   sso/apply.sh '@hyperdx/app@2.47.0' build
 #
 # Checks out the requested upstream tag into a clean git worktree, applies the
 # upstream security patches it lacks, then runs the deterministic
@@ -28,7 +28,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 
-UPSTREAM_URL="https://github.com/hyperdxio/hyperdx.git"
+UPSTREAM_URL="https://github.com/ClickHouse/ClickStack.git"
 # Fetched into a private namespace: the fork's CI checkout (fetch-depth 0)
 # carries every fork tag, including ones with upstream names (e.g. made by
 # inherited release workflows). Fetching into refs/tags/ would either refuse to
