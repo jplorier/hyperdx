@@ -365,6 +365,22 @@ describe('proxyAuthRoleGuard (access key)', () => {
       .expect(403);
   });
 
+  it.each(['/api/v2/dashboards', '/api/v2/connections', '/mcp'])(
+    'rejects organization API keys on %s',
+    async path => {
+      // Upstream stores these hashed, so only the hashed lookup finds them.
+      mockFindUser.mockImplementation(async (query: { accessKey: string }) =>
+        query.accessKey.startsWith('hdx_org_')
+          ? null
+          : { _id: 'sa1', email: 'sa@invalid', name: 'ci', isVirtual: true },
+      );
+      await request(app)
+        .post(path)
+        .set('authorization', 'Bearer hdx_org_secret')
+        .expect(403);
+    },
+  );
+
   it('passes the role to MCP tool handlers', async () => {
     withRole('member');
     const res = await request(app)

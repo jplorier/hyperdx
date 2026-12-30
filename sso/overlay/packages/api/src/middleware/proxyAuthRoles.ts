@@ -2,14 +2,14 @@ import type { AuthInfo } from '@modelcontextprotocol/sdk/server/auth/types.js';
 import type { ToolCallback } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import type { NextFunction, Request, Response } from 'express';
-import type { AnyZodObject } from 'zod';
+import type { AnyZodObject } from 'zod/v3';
 
 import { FRONTEND_URL } from '@/config';
+import { findUserByAccessKey } from '@/controllers/user';
 import ProxyAuthRole, {
   PROXY_AUTH_ROLES,
   type ProxyAuthRoleName,
 } from '@/models/proxyAuthRole';
-import User from '@/models/user';
 import { getCounter } from '@/utils/instrumentation';
 import logger from '@/utils/logger';
 
@@ -205,10 +205,23 @@ export async function proxyAuthRoleGuard(
 
     if (ACCESS_KEY_PATH.test(path)) {
       const key = req.headers.authorization?.split('Bearer ')[1];
-      const user = key ? await User.findOne({ accessKey: key }) : null;
+      // Same lookup as validateUserAccessKey: a key it accepts must never be
+      // unknown here, or the request would skip the role check.
+      const user = key ? await findUserByAccessKey(key) : null;
       if (!key || !user) {
         // validateUserAccessKey answers 401.
         return next();
+      }
+      if (user.isVirtual) {
+        // Organization API keys belong to no SSO user, so they have no role.
+        logger.warn(
+          { email: user.email, name: user.name },
+          'Proxy auth: organization API key rejected',
+        );
+        return res.status(403).json({
+          message:
+            'Organization API keys are disabled; use a personal access key',
+        });
       }
       const record = await ProxyAuthRole.findOne({ user: user._id });
       if (
