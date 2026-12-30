@@ -2,7 +2,7 @@
 # Produce an SSO-integrated HyperDX source tree at a chosen upstream tag.
 #
 #   sso/apply.sh <upstream-tag> [out-dir]
-#   sso/apply.sh '@hyperdx/app@2.47.0' build
+#   sso/apply.sh '@hyperdx/app@2.49.0' build
 #
 # Checks out the requested upstream tag into a clean git worktree, applies the
 # upstream security patches it lacks, then runs the deterministic

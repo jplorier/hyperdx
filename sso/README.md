@@ -38,13 +38,13 @@ Files:
 ## Build locally
 
 ```bash
-sso/apply.sh '@hyperdx/app@2.47.0' build
+sso/apply.sh '@hyperdx/app@2.49.0' build
 docker build -f build/docker/hyperdx/Dockerfile --target prod \
   --build-context hyperdx=build/docker/hyperdx \
   --build-context api=build/packages/api \
   --build-context app=build/packages/app \
-  --build-arg CODE_VERSION=2.47.0-sso \
-  -t ghcr.io/<owner>/hyperdx:2.47.0-sso build
+  --build-arg CODE_VERSION=2.49.0-sso \
+  -t ghcr.io/<owner>/hyperdx:2.49.0-sso build
 ```
 
 ## Build in CI
@@ -126,6 +126,9 @@ sign-in, stored in the `proxyauthroles` collection (refreshed at most hourly
 while they use the UI). A key is rejected with 403 if its owner never signed in
 through SSO or not within `PROXY_AUTH_ACCESS_KEY_MAX_IDLE_DAYS`.
 
+Organization API keys (Team Settings, upstream 2.47+) belong to no SSO user and
+so have no role: the guard rejects them with 403.
+
 MCP serves all tools over one `POST /mcp`, so it is gated per tool: tools
 annotated `readOnlyHint` are open to viewers, `*_source` tools need admin, every
 other write tool needs member. A denied call returns an MCP tool error.
@@ -184,7 +187,7 @@ clickstack_sso = {
   github_client_secret = "<from GitHub OAuth App>"
   cookie_secret        = "<openssl rand -base64 32 | tr -- '+/' '-_'>"
   image_repository     = "ghcr.io/<owner>/hyperdx"
-  image_tag            = "2.47.0-sso"
+  image_tag            = "2.49.0-sso"
   # ghcr_username / ghcr_pull_token omitted → public package
   # allowed_github_teams defaults to topia-io/metaversecloud-com :devops/:dev
 }
